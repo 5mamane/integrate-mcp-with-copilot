@@ -96,6 +96,52 @@ def get_activities():
     return activities
 
 
+def slugify(name: str) -> str:
+    return name.strip().lower().replace(" ", "-")
+
+
+def find_activity_by_id(activity_id: str):
+    for name, activity in activities.items():
+        if activity.get("activity_id") == activity_id:
+            return name, activity
+    return None, None
+
+
+# Initialize activity_id for each entry
+for activity_name, activity_data in activities.items():
+    activity_data.setdefault("activity_id", slugify(activity_name))
+
+
+@app.get("/activities/id/{activity_id}")
+def get_activity_by_id(activity_id: str):
+    name, activity = find_activity_by_id(activity_id)
+    if not activity:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    return activity
+
+
+@app.post("/activities/id/{activity_id}/signup")
+def signup_for_activity_by_id(activity_id: str, email: str):
+    name, activity = find_activity_by_id(activity_id)
+    if not activity:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    if email in activity["participants"]:
+        raise HTTPException(status_code=400, detail="Student is already signed up")
+    activity["participants"].append(email)
+    return {"message": f"Signed up {email} for {name}"}
+
+
+@app.delete("/activities/id/{activity_id}/unregister")
+def unregister_from_activity_by_id(activity_id: str, email: str):
+    name, activity = find_activity_by_id(activity_id)
+    if not activity:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    if email not in activity["participants"]:
+        raise HTTPException(status_code=400, detail="Student is not signed up for this activity")
+    activity["participants"].remove(email)
+    return {"message": f"Unregistered {email} from {name}"}
+
+
 @app.get("/activities/{activity_name}")
 def get_activity(activity_name: str):
     if activity_name not in activities:
