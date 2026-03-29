@@ -73,7 +73,15 @@ activities = {
         "description": "Develop public speaking and argumentation skills",
         "schedule": "Fridays, 4:00 PM - 5:30 PM",
         "max_participants": 12,
-        "participants": ["charlotte@mergington.edu", "henry@mergington.edu"]
+        "participants": ["charlotte@mergington.edu", "henry@mergington.edu"],
+        "resources": [
+            "https://example.com/debate-prep-guide",
+            "https://example.com/public-speaking-tips"
+        ],
+        "tasks": [
+            {"id": 1, "title": "Read debate format"},
+            {"id": 2, "title": "Practice arguments"}
+        ]
     }
 }
 
@@ -86,6 +94,31 @@ def root():
 @app.get("/activities")
 def get_activities():
     return activities
+
+
+@app.get("/activities/{activity_name}")
+def get_activity(activity_name: str):
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    return activities[activity_name]
+
+
+@app.get("/activities/{activity_name}/resources")
+def get_activity_resources(activity_name: str):
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    return {
+        "resources": activities[activity_name].get("resources", []),
+        "tasks": activities[activity_name].get("tasks", [])
+    }
+
+
+@app.post("/activities/{activity_name}/resources")
+def add_activity_resource(activity_name: str, resource_url: str):
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    activities[activity_name].setdefault("resources", []).append(resource_url)
+    return {"message": "Resource added", "activity": activity_name}
 
 
 @app.post("/activities/{activity_name}/signup")
